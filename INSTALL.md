@@ -85,15 +85,17 @@ Equivalent direct stimela invocation:
 
 Notes:
 
-- **Memory:** the recipe defaults to `nvis: 10000`. On a machine with 16 GB
-  of RAM the `disko` step can be OOM-killed — lower the `nvis` values in
-  `basics/simple_recipe.yml` (e.g. to 1000) if that happens.
+- **Memory:** the recipe uses `nvis: 1000` by default. DiSkO memory grows with
+  `nvis`; raise it only if the machine has enough RAM.
 - **Caching:** the `download-hdf` and `create-ms` steps skip themselves if
   `mz-up-vis.hdf` / `mz-up.ms` already exist. `make clean` removes them (it
   deletes every file matching `*mz-up*`, plus `*.txt`, `*.deps`, `*.log`).
 - To image a calibrated column instead of `DATA`, pass
   `stimela run simple_recipe.yml tart=mz-up data_column=CORRECTED_DATA`
   (requires `tart-cargo >= 0.3.8`).
+- To model sources through the antenna beam with the new Spotless `--beam`
+  option, run `stimela run spotless_beam.yml tart=mz-up beam=tart` from
+  `basics` (requires `tart-cargo >= 0.5.6`).
 
 ## Troubleshooting
 

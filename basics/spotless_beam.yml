@@ -1,0 +1,93 @@
+#!/usr/bin/env -S stimela run -l
+# Minimal Spotless example that models sources through an antenna beam pattern
+opts:
+    log:
+        dir: logs/log-{config.run.datetime}
+        name: log-{info.fqname}
+        nest: 2
+        symlink: log
+
+_include:
+    - (tartcargo):
+        - tart2ms.yml
+        - tart-download-data.yml
+        - spotless.yml
+        - disko-draw.yml
+
+tart-image-beam:
+    info: TART imaging with Spotless and an antenna beam pattern
+
+    inputs:
+        tart:
+            dtype: str
+            required: true
+            info: "TART name (e.g. ghana)"
+        beam:
+            dtype: str
+            default: tart
+            info: "Antenna beam pattern: 'tart' for the built-in TART beam, or the path of a beam JSON file"
+        data_column:
+            dtype: str
+            default: DATA
+            info: "Measurement set column to image (e.g. DATA or CORRECTED_DATA)"
+        nvis:
+            dtype: int
+            default: 1000
+            info: "Number of visibilities to use"
+
+    outputs:
+        ms:
+            dtype: MS
+            default: '{current.tart}.ms'
+        hdf:
+            dtype: File
+            default: '{current.tart}-vis.hdf'
+        sphere:
+            dtype: File
+            default: '{current.tart}-spotless-beam.sphere'
+        svg:
+            dtype: File
+            default: 'spotless-beam-{current.tart}.svg'
+
+    assign:
+        api: 'https://api.elec.ac.nz/tart/{recipe.tart}'
+
+    steps:
+        download-hdf:
+            cab: tart-download-data
+            skip: =EXISTS(recipe.hdf)
+            params:
+                api: =recipe.api
+                vis: true
+                file: =recipe.hdf
+
+        create-ms:
+            cab: tart2ms
+            skip: =EXISTS(recipe.ms)
+            params:
+                hdf: =steps.download-hdf.file
+                ms: =recipe.ms
+                clobber: true
+                single-field: true
+                rephase: obs-midpoint
+
+        spotless-beam:
+            cab: spotless
+            params:
+                ms: =recipe.ms
+                column: =recipe.data_column
+                HDF: =recipe.sphere
+                nvis: =recipe.nvis
+                multimodel: true
+                healpix: true
+                fov: 170deg
+                res: 0.5deg
+                beam: =recipe.beam
+
+        spotless-beam-draw:
+            cab: disko-draw
+            params:
+                hdf: =recipe.sphere
+                show-sources: true
+                scale-mad: true
+                SVG: =recipe.svg

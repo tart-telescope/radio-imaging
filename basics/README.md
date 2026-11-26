@@ -12,9 +12,8 @@ The change into the basics directory (cd basics)
 
 (Use `mu-udm` or another TART station name when that telescope is online.)
 
-> **Memory note:** the recipe defaults to `nvis: 10000`. On a machine with 16 GB
-> of RAM the `disko` step can be killed by the OOM killer. Lower the `nvis`
-> values in `simple_recipe.yml` (e.g. to 1000) if that happens.
+> **Memory note:** the recipe uses `nvis: 1000` by default. DiSkO memory grows
+> with `nvis`; raise it only if the machine has enough RAM.
 
 ### Imaging a different measurement set column
 
@@ -28,3 +27,24 @@ This parameter is threaded through to the `column` input of both the `spotless`
 and `disko` tools. It requires `tart-cargo >= 0.3.8` (the version that added the
 `column` arguments); upgrade with `pip install --upgrade tart-cargo` if needed.
 
+### Spotless with an antenna beam
+
+Spotless can model each source through the telescope's antenna beam pattern.
+The `spotless_beam.yml` recipe is a minimal Spotless-only pipeline that passes
+`--beam` to the imager:
+
+    stimela run spotless_beam.yml tart=ghana
+
+This uses the built-in TART beam (`beam=tart`). To use a measured beam, pass a
+JSON file containing a `tart_beam` beam or a list of `{el, az, gain}` samples:
+
+    stimela run spotless_beam.yml tart=ghana beam=my_beam.json
+
+You can also use the Makefile target:
+
+    make beam
+    make beam BEAM=my_beam.json
+
+The image is written to `ghana-spotless-beam.sphere` by default, with the
+projection at `spotless-beam-ghana.svg`. The example requires `tart-cargo >=
+0.5.6`, which adds the string-valued `beam` input to the `spotless` cab.
